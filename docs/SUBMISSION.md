@@ -42,7 +42,7 @@ deployment.
 
 ## Links (fill in before submitting)
 - Git repository: https://github.com/sakurakin4629-arch/radarpay-a2a
-- Demo video: `docs/demo/radarpay-demo.mp4` (1920x1080, 2:18, recorded 2026-11-30 from real command output; upload link still TODO — needs a public host before submission)
+- Demo video: https://drive.google.com/file/d/1pC2t9hM2SERnnLBrCxLJzlJz2P1sxZj6/view?usp=drivesdk (1920x1080, 2:18, recorded 2026-11-30 from real command output; anyone-with-link view access)
 - Live demo / dashboard: local (`npm run dashboard`); not hosted
 - AI usage disclosure: `docs/AI_USAGE.md` in the repository
 
@@ -68,7 +68,7 @@ npm run verify:onchain  # read the registry record back from testnet (chain 133)
 
 ## Submission checklist (Dec 3 morning)
 - [ ] Repository pushed to public GitHub (user)
-- [ ] Demo video recorded per `docs/DEMO_SCRIPT.md` and uploaded
+- [x] Demo video recorded per `docs/DEMO_SCRIPT.md` and uploaded
 - [ ] Links above filled in
 - [ ] DoraHacks form submitted by the human team member (final submission
       is a user-account action; the agent cannot do it)
