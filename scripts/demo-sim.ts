@@ -11,7 +11,11 @@
  * unregistered address must be rejected before any signature is produced.
  */
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { CHAIN } from "../packages/shared/src/index.js";
+import type { SettlementRecord } from "../packages/shared/src/index.js";
 import { SimHspClient } from "../packages/hsp-client/src/index.js";
 import { BuyerAgent, SellerAgent } from "../packages/agents/src/agents.js";
 import { verifyMandate, type SpendPolicy } from "../packages/agents/src/policy.js";
@@ -55,7 +59,7 @@ async function main(): Promise<void> {
   }
 
   step(4, "Pay", "create order → prepare → EIP-712 sign → finalize → submit → confirm");
-  const { record, report } = await buyer.pay(cart);
+  const { record, report } = await buyer.pay(cart, BigInt(listing.priceRaw));
   console.log(`  deal ${record.dealId}`);
   console.log(`  HSP payment request ${record.hspPaymentRequestId}`);
   console.log(`  sim tx hash ${record.txHash}`);
@@ -80,6 +84,21 @@ async function main(): Promise<void> {
 
   console.log("\nDemo complete. Settlement record:");
   console.log(JSON.stringify(record, null, 2));
+  recordSettlement(record);
+}
+
+/** Append the settlement to data/settlements.json — the dashboard's source. */
+function recordSettlement(record: SettlementRecord): void {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const dataDir = join(here, "..", "data");
+  const file = join(dataDir, "settlements.json");
+  mkdirSync(dataDir, { recursive: true });
+  const list: SettlementRecord[] = existsSync(file)
+    ? (JSON.parse(readFileSync(file, "utf8")) as SettlementRecord[])
+    : [];
+  list.push(record);
+  writeFileSync(file, JSON.stringify(list, null, 2) + "\n", "utf8");
+  console.log(`\nRecorded to data/settlements.json (${list.length} settlement(s) total)`);
 }
 
 main().catch((err: unknown) => {

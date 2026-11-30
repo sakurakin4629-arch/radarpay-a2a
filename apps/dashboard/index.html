@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RadarPay A2A — Settlement Dashboard</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0 auto; max-width: 960px; padding: 24px 16px; line-height: 1.5; }
+  h1 { font-size: 1.4rem; margin-bottom: 0; }
+  .sub { color: #888; margin-top: 4px; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+  .badge.sim { background: #fef3c7; color: #92400e; }
+  .badge.live { background: #dcfce7; color: #166534; }
+  .badge.delivered { background: #dcfce7; color: #166534; }
+  .badge.pending { background: #fef3c7; color: #92400e; }
+  .badge.settled { background: #dbeafe; color: #1e40af; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 28px; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #ddd; vertical-align: top; }
+  th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: #888; }
+  code { font-size: 0.85em; word-break: break-all; }
+  .card { border: 1px solid #ddd; border-radius: 12px; padding: 16px; margin: 16px 0; }
+  .steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .step { padding: 4px 10px; border-radius: 999px; border: 1px solid #ddd; font-size: 0.8rem; }
+  .step.done { background: #dcfce7; border-color: #86efac; color: #166534; }
+  .muted { color: #888; font-size: 0.9rem; }
+  footer { color: #888; font-size: 0.85rem; margin-top: 32px; }
+</style>
+</head>
+<body>
+<h1>RadarPay A2A — Settlement Dashboard</h1>
+<p class="sub">Agent-to-agent micropayments via HSP on HSK Chain · <span id="mode" class="badge sim">SIM MODE</span></p>
+<p class="muted">Data: <code>data/settlements.json</code> (settlements) and <code>data/approvals.json</code> (human approval queue). Serve from the repo root: <code>npm run dashboard</code>, then open <code>/apps/dashboard/</code>.</p>
+
+<h2>Settlement timeline</h2>
+<div id="timeline"><p class="muted">Loading…</p></div>
+
+<h2>Payment history</h2>
+<table>
+  <thead><tr><th>Deal</th><th>Amount</th><th>Buyer → Seller</th><th>Status</th><th>Record / tx</th><th>Updated</th></tr></thead>
+  <tbody id="history"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+</table>
+
+<h2>Human approval queue</h2>
+<table>
+  <thead><tr><th>ID</th><th>Amount</th><th>Pay to</th><th>Reason</th><th>Status</th><th>Requested</th></tr></thead>
+  <tbody id="approvals"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+</table>
+
+<h2>Verification log</h2>
+<p class="muted">Every payment is verified before signing. Rules: payee allow-listed · amount matches quote · within per-tx cap · within daily cap · mandate not expired. Amounts above the auto-approve limit stop for human approval instead of auto-signing. Guardrail proof: a mandate with a swapped payee is rejected before any signature (<code>npm run demo:sim</code>, step 6).</p>
+
+<footer>HSK Chain testnet (chain 133). On-chain records are verified by reading the registry contract via RPC. No working testnet explorer URL is confirmed yet (testnet.hashkeyscan.io and testnet-explorer.hsk.xyz both fail DNS as of 2026-11-29; mainnet explorer hsk.blockscout.com works) — tx hashes are shown in full in the data file until an explorer URL is confirmed.</footer>
+
+<script>
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const short = (s) => s && s.length > 18 ? s.slice(0, 10) + "…" + s.slice(-6) : s;
+
+async function loadJSON(path) {
+  try { const r = await fetch(path); if (!r.ok) return null; return await r.json(); }
+  catch { return null; }
+}
+
+function txCell(rec) {
+  if (rec.onChainTxHash) return `<code>${esc(short(rec.onChainTxHash))}</code> <span class="badge live">on-chain ✓</span>`;
+  if (!rec.txHash) return '<span class="muted">—</span>';
+  const isSim = (rec.hspPaymentRequestId || "").startsWith("sim-");
+  if (isSim) return `<code title="sim-mode pseudo-hash, not on-chain">${esc(short(rec.txHash))}</code> <span class="badge sim">sim</span>`;
+  return `<code>${esc(short(rec.txHash))}</code>`;
+}
+
+async function main() {
+  const settlements = (await loadJSON("../../data/settlements.json")) || [];
+  const approvals = (await loadJSON("../../data/approvals.json")) || [];
+
+  const tl = document.getElementById("timeline");
+  if (settlements.length === 0) {
+    tl.innerHTML = '<p class="muted">No settlements yet. Run <code>npm run demo:sim</code> to generate one.</p>';
+  } else {
+    tl.innerHTML = settlements.slice().reverse().map((s) => `
+      <div class="card">
+        <strong>${esc(s.dealId)}</strong> · ${esc(s.amountRaw)} ${esc(s.tokenSymbol)} · <span class="badge ${esc(s.status)}">${esc(s.status)}</span>
+        <div class="steps">
+          ${["discover", "quote", "verify", "sign", "settle", "deliver"].map((st) => `<span class="step done">${st}</span>`).join("")}
+        </div>
+        <div class="muted">buyer ${esc(s.buyerAgentId)} <code>${esc(short(s.buyerAddress || ""))}</code> → seller ${esc(s.sellerAgentId)} <code>${esc(short(s.sellerAddress || ""))}</code><br>
+        cart ${esc(s.cartMandateId)} · HSP ${esc(s.hspPaymentRequestId || "—")}</div>
+      </div>`).join("");
+  }
+
+  const hist = document.getElementById("history");
+  hist.innerHTML = settlements.length === 0
+    ? '<tr><td colspan="6" class="muted">No settlements yet.</td></tr>'
+    : settlements.slice().reverse().map((s) => `<tr>
+        <td><code>${esc(short(s.dealId))}</code></td>
+        <td>${esc(s.amountRaw)} ${esc(s.tokenSymbol)}</td>
+        <td><code>${esc(short(s.buyerAddress || ""))}</code><br>→ <code>${esc(short(s.sellerAddress || ""))}</code></td>
+        <td><span class="badge ${esc(s.status)}">${esc(s.status)}</span></td>
+        <td>${txCell(s)}</td>
+        <td>${esc(s.updatedAt || "")}</td>
+      </tr>`).join("");
+
+  const appr = document.getElementById("approvals");
+  appr.innerHTML = approvals.length === 0
+    ? '<tr><td colspan="6" class="muted">No approval requests yet.</td></tr>'
+    : approvals.slice().reverse().map((a) => `<tr>
+        <td><code>${esc(a.id)}</code></td>
+        <td>${esc(a.amountRaw)} ${esc(a.tokenSymbol)}</td>
+        <td><code>${esc(short(a.payTo))}</code></td>
+        <td>${esc(a.reason)}</td>
+        <td><span class="badge ${a.status === "pending" ? "pending" : a.status === "approved" ? "delivered" : "sim"}">${esc(a.status)}</span></td>
+        <td>${esc(a.requestedAt || "")}</td>
+      </tr>`).join("");
+}
+main();
+</script>
+</body>
+</html>

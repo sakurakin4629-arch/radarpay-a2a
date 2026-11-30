@@ -1,0 +1,12 @@
+
+> radarpay-a2a@0.1.0 demo:approval
+> tsx scripts/demo-approval.ts
+
+RadarPay A2A — human approval gate demo
+HSK Chain testnet, chain id 133
+service: token-launch-radar:full-report — price 100000 USDC
+auto-approve limit: 50000 — approval WILL be required
+  approval requested: appr-92ad089a — waiting for a human decision…
+  approval granted: appr-92ad089a
+
+Approved and settled: deal deal-aa8c61cf-9569-423f-bfe4-c6f503c9ee69, status delivered

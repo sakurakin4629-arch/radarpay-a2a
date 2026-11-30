@@ -47,12 +47,53 @@ docs/                  Design notes and AI usage disclosure
 scripts/               Demo and rehearsal scripts
 ```
 
+## How to run the demo
+
+```bash
+npm install
+npm run demo:sim        # full flow: discover → quote → verify → sign → settle → deliver
+npm run demo:approval   # human-in-the-loop gate; approve in a second terminal:
+npm run approve -- list
+npm run approve -- approve <id>
+npm run dashboard       # http://localhost:8123 — settlement timeline
+npm run verify:onchain  # read the registry record back from testnet (chain 133)
+```
+
 ## Status
 
 Hackathon build in progress (Nov 29 – Dec 3, 2026).
 Development happens on HSK Chain testnet (chain ID 133). Mainnet deployment
 (chain ID 177) is only required if the project is selected for the demo /
- wins a prize, per the hackathon rules.
+wins a prize, per the hackathon rules.
+
+Rehearsed 2026-11-29: `demo:sim` runs end-to-end (policy checks pass, the
+tampered-payee guardrail rejects with no signature), and `demo:approval`
+blocks on a human decision, then settles and delivers after approval.
+SettlementRegistry is deployed and verified on testnet:
+
+- Registry: `0x6Ef2E6C37f5A76302516B59cee9157b9895b213c`
+- Deploy tx: `0x6a5d4570f469f3b916f03338b4c11ef36c88a8b164364f6512cfb13827326659`
+- Example settlement tx: `0xad98465d3b3eca1ab286527133498696af6a4e34d39360407506c0e7fda28d61`
+
+### Sim vs live HSP
+
+The demo runs against a local HSP simulator with real EIP-712 signing and
+ecrecover verification, on the same `HspClient` code path the live client
+uses. The live client talks to the official HSP Agentic Payment MCP server
+(QA); its interface is specified in `packages/hsp-client/src/index.ts`, but
+the QA server is IP-allowlisted and access was requested on 2026-11-29
+(allowlist request sent to hsp_hackathon@hashkey.com; reply pending). The
+hackathon HSP docs site (`hsp-hackathon.hashkeymerchant.com/docs`) was
+DNS-unreachable on every attempt (Nov 29, incl. a live-browser check), so
+the live tool schemas must be read from the MCP server at connect time
+before the live client is implemented. Sim transaction hashes are
+pseudo-hashes, labelled as such in the dashboard; the on-chain registry
+record is real (testnet, chain 133).
+
+## Submission
+
+Demo script: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+Submission draft: [docs/SUBMISSION.md](docs/SUBMISSION.md).
 
 ## AI usage
 

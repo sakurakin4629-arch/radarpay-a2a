@@ -1,0 +1,54 @@
+
+> radarpay-a2a@0.1.0 demo:sim
+> tsx scripts/demo-sim.ts
+
+RadarPay A2A — sim-mode end-to-end demo
+HSK Chain testnet, chain id 133 (https://testnet.hsk.xyz)
+HSP mode: sim (real EIP-712 signature, ecrecover-verified)
+buyer  0xf6ED313D8e86E508C29B7DA1003C1Ddc1e74f885 (throwaway, unfunded)
+seller 0x34a26CbC97C191A202358632959b6125b20f29c0 (throwaway, unfunded)
+
+[1] Discover — buyer reads the seller's service catalogue
+  service: token-launch-radar:full-report — Token launch radar: fresh token launches with a risk score, for autonomous trading agents.
+  price:   100000 USDC (smallest units)
+
+[2] Quote — seller returns a Cart Mandate
+  cart cart-2765a259-e23b-4a0e-8f1e-fc18a1576a98, payTo 0x34a26CbC97C191A202358632959b6125b20f29c0, expires 2026-11-29T19:38:56.915Z
+
+[3] Verify — policy engine checks the mandate before any signature
+  PASS PAYEE_ALLOWLISTED — payTo 0x34a26CbC97C191A202358632959b6125b20f29c0
+  PASS AMOUNT_MATCHES_QUOTE — mandate 100000 vs quote 100000
+  PASS WITHIN_PER_TX_CAP — amount 100000 vs cap 1000000
+  PASS WITHIN_DAILY_CAP — today 0 + 100000 vs cap 10000000
+  PASS NOT_EXPIRED — expires 2026-11-29T19:38:56.915Z
+
+[4] Pay — create order → prepare → EIP-712 sign → finalize → submit → confirm
+  deal deal-d42f4db9-9f87-45af-a709-3849387eccd4
+  HSP payment request sim-4b11bbd7-3481-4316-893d-8abc443d33f1
+  sim tx hash 0xb184d2bcb5ffee924ed546df7d7b6b38325b41c8efa88e89026010077d24fd2b
+  status delivered
+
+[5] Deliver — seller releases the radar report after settlement
+  MOONCAT — risk 23/100 — verified contract; locked liquidity; renounced ownership
+  RUGPULLDOGE — risk 91/100 — honeypot pattern; owner can mint; no liquidity lock
+
+[6] Guardrail check — swap the payee to an unregistered address and re-verify
+  rejected by: PAYEE_ALLOWLISTED — no signature produced
+
+Demo complete. Settlement record:
+{
+  "dealId": "deal-d42f4db9-9f87-45af-a709-3849387eccd4",
+  "buyerAgentId": "buyer-trader-01",
+  "sellerAgentId": "seller-radar-01",
+  "buyerAddress": "0xf6ED313D8e86E508C29B7DA1003C1Ddc1e74f885",
+  "sellerAddress": "0x34a26CbC97C191A202358632959b6125b20f29c0",
+  "amountRaw": "100000",
+  "tokenSymbol": "USDC",
+  "cartMandateId": "cart-2765a259-e23b-4a0e-8f1e-fc18a1576a98",
+  "hspPaymentRequestId": "sim-4b11bbd7-3481-4316-893d-8abc443d33f1",
+  "txHash": "0xb184d2bcb5ffee924ed546df7d7b6b38325b41c8efa88e89026010077d24fd2b",
+  "status": "delivered",
+  "updatedAt": "2026-11-29T19:33:56.931Z"
+}
+
+Recorded to data/settlements.json (6 settlement(s) total)

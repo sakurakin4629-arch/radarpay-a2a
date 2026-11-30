@@ -1,0 +1,16 @@
+
+> radarpay-a2a@0.1.0 verify:onchain
+> tsx scripts/verify-onchain.ts
+
+chainId: 133
+recorded: true
+[
+  '0xcc78e759db8c99d5d624b2b347b702d274f67ca65461a528a8fba2f973491721',
+  '0x64D4b3C6322dba621Bb627f95B9b03a83C65F726',
+  '0x71B21261526cB41951872E6805C2d1EAAD094Cb8',
+  100000n,
+  'USDC',
+  'cart-43b8e56c-39f6-4ec2-a76f-e80e9c63613e',
+  'sim-6f765190-1153-42d4-99f0-22cbd267ceac',
+  1795938216n
+]

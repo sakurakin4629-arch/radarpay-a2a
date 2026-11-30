@@ -94,6 +94,9 @@ export interface SettlementRecord {
   dealId: string;
   buyerAgentId: string;
   sellerAgentId: string;
+  /** On-chain addresses of the buyer / seller agent wallets (testnet). */
+  buyerAddress?: Address;
+  sellerAddress?: Address;
   amountRaw: string;
   tokenSymbol: string;
   cartMandateId: string;

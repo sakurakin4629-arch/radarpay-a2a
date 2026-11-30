@@ -1,0 +1,9 @@
+{
+  "chainId": 133,
+  "network": "HSK Chain Testnet",
+  "contract": "SettlementRegistry",
+  "address": "0x6Ef2E6C37f5A76302516B59cee9157b9895b213c",
+  "deployTx": "0x6a5d4570f469f3b916f03338b4c11ef36c88a8b164364f6512cfb13827326659",
+  "deployer": "0xBdC2fC83AdD02eB431995F4f135230F795Def7a1",
+  "deployedAt": "2026-11-29T07:43:26.383Z"
+}

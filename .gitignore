@@ -5,3 +5,6 @@ dist/
 !.env.example
 *.log
 *.tsbuildinfo
+.secrets/
+contracts/out/
+contracts/cache/

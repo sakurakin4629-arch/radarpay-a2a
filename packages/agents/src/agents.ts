@@ -22,6 +22,18 @@ import { CHAIN } from "../../shared/src/index.js";
 import type { HspClient } from "../../hsp-client/src/index.js";
 import { SIM_TOKEN } from "../../hsp-client/src/sim.js";
 import { requiresHumanApproval, verifyMandate, type SpendPolicy } from "./policy.js";
+import {
+  createApprovalRequest,
+  waitForApproval,
+  type PendingApproval,
+} from "./approval.js";
+
+/** Called when a payment needs a human decision; resolves once decided. */
+export type ApprovalGate = (req: PendingApproval) => Promise<"approved" | "rejected">;
+
+/** File-backed human approval: request is written to data/approvals.json
+ *  and the buyer blocks until a human approves/rejects via the CLI. */
+export const fileApprovalGate: ApprovalGate = async (req) => waitForApproval(req);
 
 export interface ServiceListing {
   serviceId: string;
@@ -129,6 +141,7 @@ export class BuyerAgent {
     private readonly hsp: HspClient,
     private readonly policy: SpendPolicy,
     private readonly seller: SellerAgent,
+    private readonly approvalGate: ApprovalGate | null = null,
   ) {}
 
   get address(): Address {
@@ -143,23 +156,42 @@ export class BuyerAgent {
     return this.seller.quote(listing.serviceId, this.agentId);
   }
 
-  /** Full flow: verify → create order → prepare → sign → finalize →
-   *  submit → confirm → accept delivery. Throws on any failed check. */
-  async pay(cart: CartMandate): Promise<PayResult> {
-    const checks = verifyMandate(cart, BigInt(cart.amountRaw), this.spentTodayRaw, this.policy);
+  /** Full flow: verify → (human approval if over the limit) → create
+   *  order → prepare → sign → finalize → submit → confirm → accept
+   *  delivery. Throws on any failed check. `quotedAmountRaw` is the price
+   *  the buyer saw in the listing — the mandate must match it exactly. */
+  async pay(cart: CartMandate, quotedAmountRaw: bigint): Promise<PayResult> {
+    const checks = verifyMandate(cart, quotedAmountRaw, this.spentTodayRaw, this.policy);
     const failed = checks.filter((c) => !c.passed);
     if (failed.length > 0) {
       throw new Error(
         `mandate verification failed: ${failed.map((c) => `${c.rule} (${c.detail})`).join("; ")}`,
       );
     }
+    const dealId = `deal-${crypto.randomUUID()}`;
     if (requiresHumanApproval(cart, this.policy)) {
-      throw new Error(
-        `amount ${cart.amountRaw} exceeds auto-approve limit ${this.policy.autoApproveLimitRaw} — human approval required`,
-      );
+      if (!this.approvalGate) {
+        throw new Error(
+          `amount ${cart.amountRaw} exceeds auto-approve limit ${this.policy.autoApproveLimitRaw} — human approval required (no approval gate configured)`,
+        );
+      }
+      const entry = createApprovalRequest({
+        dealId,
+        cartMandateId: cart.cartMandateId,
+        payer: this.account.address,
+        payTo: cart.payTo,
+        amountRaw: cart.amountRaw,
+        tokenSymbol: cart.token.symbol,
+        reason: `amount ${cart.amountRaw} exceeds auto-approve limit ${this.policy.autoApproveLimitRaw}`,
+      });
+      console.log(`  approval requested: ${entry.id} — waiting for a human decision…`);
+      const decision = await this.approvalGate(entry);
+      if (decision !== "approved") {
+        throw new Error(`payment ${dealId} rejected by human approver — no signature produced`);
+      }
+      console.log(`  approval granted: ${entry.id}`);
     }
 
-    const dealId = `deal-${crypto.randomUUID()}`;
     const { paymentRequestId } = await this.hsp.createOrder(cart);
     const prepared = await this.hsp.preparePayment(paymentRequestId);
     if (BigInt(prepared.lockedAmountRaw) !== BigInt(cart.amountRaw)) {
@@ -197,6 +229,8 @@ export class BuyerAgent {
       dealId,
       buyerAgentId: this.agentId,
       sellerAgentId: cart.sellerAgentId,
+      buyerAddress: this.account.address,
+      sellerAddress: cart.payTo,
       amountRaw: cart.amountRaw,
       tokenSymbol: cart.token.symbol,
       cartMandateId: cart.cartMandateId,

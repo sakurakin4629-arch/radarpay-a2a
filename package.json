@@ -1,1 +1,32 @@
-{"dependencies":{"viem":"^2.21.0"},"description":"Agent-to-agent micropayments via HSP on HSK Chain — HSK Chain Horizon Hackathon (Seoul), Agent Payments & A2A Settlement track","devDependencies":{"tsx":"^4.19.0","typescript":"^5.6.0"},"engines":{"node":">=22"},"name":"radarpay-a2a","private":true,"scripts":{"build":"tsc -b packages/shared packages/hsp-client packages/agents","demo:sim":"tsx scripts/demo-sim.ts","typecheck":"tsc -b packages/shared packages/hsp-client packages/agents --pretty false"},"type":"module","version":"0.1.0","workspaces":["apps/*","packages/*"]}
+{
+  "dependencies": {
+    "viem": "^2.21.0"
+  },
+  "description": "Agent-to-agent micropayments via HSP on HSK Chain — HSK Chain Horizon Hackathon (Seoul), Agent Payments & A2A Settlement track",
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "name": "radarpay-a2a",
+  "private": true,
+  "scripts": {
+    "build": "tsc -b packages/shared packages/hsp-client packages/agents",
+    "demo:sim": "tsx scripts/demo-sim.ts",
+    "typecheck": "tsc -b packages/shared packages/hsp-client packages/agents --pretty false",
+    "demo:approval": "tsx scripts/demo-approval.ts",
+    "approve": "tsx scripts/approve.ts",
+    "record:onchain": "tsx scripts/record-onchain.ts",
+    "verify:onchain": "tsx scripts/verify-onchain.ts",
+    "dashboard": "python3 -m http.server 8123"
+  },
+  "type": "module",
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}
