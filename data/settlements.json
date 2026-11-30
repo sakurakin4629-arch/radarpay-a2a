@@ -141,5 +141,19 @@
     "txHash": "0xb8a102919217f808570f6c450cb65fcd41cba8252ecb72c2d1b2906d9607adea",
     "status": "delivered",
     "updatedAt": "2026-11-30T10:30:48.368Z"
+  },
+  {
+    "dealId": "deal-a2f58e7e-3215-41fe-a391-75e5ae4848ee",
+    "buyerAgentId": "buyer-trader-01",
+    "sellerAgentId": "seller-radar-01",
+    "buyerAddress": "0x6866e8957f3Bb9a37B8F71233853AB1177917804",
+    "sellerAddress": "0xfFAE962DC5e69bfb647218663b0d07cbc0E221Ec",
+    "amountRaw": "100000",
+    "tokenSymbol": "USDC",
+    "cartMandateId": "cart-9298ba4c-cd0e-4e54-9c8a-ea24b2042d55",
+    "hspPaymentRequestId": "sim-264694fa-dbd0-4331-ac5f-abd07696071d",
+    "txHash": "0x9ebc159fac548b222437b15ead730f4d87b915cc3bf1bd8a1b2fe82764a4d317",
+    "status": "delivered",
+    "updatedAt": "2026-11-30T13:32:37.642Z"
   }
 ]
